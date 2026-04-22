@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شجرة القرّاء المضيئة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: #020617;
+            color: #f8fafc;
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Starry background */
+        .stars {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://www.transparenttextures.com/patterns/stardust.png');
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            height: 100vh;
+            position: relative;
+            z-index: 10;
+        }
+
+        @media (max-width: 1024px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto 1fr;
+                overflow-y: auto;
+            }
+            .tree-area { height: 70vh; }
+        }
+
+        /* Sidebar on the Left (Instructions) */
+        .sidebar {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(251, 191, 36, 0.2);
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+            height: 100%;
+        }
+
+        .header-box {
+            border-bottom: 2px solid #fbbf24;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Tree Area on the Right */
+        .tree-area {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at 60% 50%, rgba(34, 197, 94, 0.1) 0%, transparent 60%);
+        }
+
+        .tree-svg-container {
+            width: 95%;
+            height: 95%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Lantern Animation */
+        .lantern {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: radial-gradient(circle, #fff, #fbbf24, #d97706);
+            border-radius: 50%;
+            box-shadow: 0 0 20px #fbbf24, 0 0 40px #f59e0b;
+            cursor: pointer;
+            z-index: 30;
+            animation: pulse-glow 2.5s infinite alternate ease-in-out;
+            border: 2px solid white;
+        }
+
+        .lantern-tooltip {
+            position: absolute;
+            bottom: 35px;
+            left: 50%;
+            transform: translateX(-50%) translateY(10px);
+            background: #fff;
+            color: #0f172a;
+            padding: 12px 18px;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            border-bottom: 4px solid #fbbf24;
+            z-index: 100;
+        }
+
+        .lantern:hover .lantern-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @keyframes pulse-glow {
+            from { transform: scale(0.9); opacity: 0.8; }
+            to { transform: scale(1.1); opacity: 1; box-shadow: 0 0 35px #fbbf24, 0 0 60px #fff; }
+        }
+
+        .input-group {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.2rem;
+            transition: all 0.3s;
+        }
+
+        .input-group:focus-within {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fbbf24;
+        }
+
+        .input-group input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 1rem;
+            margin-top: 5px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: #020617;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stars"></div>
+
+    <div id="loader" class="loading-overlay">
+        <div class="w-14 h-14 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mb-4"></div>
+        <p class="text-yellow-400 font-bold text-lg tracking-widest">يتم الآن إحضار الشجرة...</p>
+    </div>
+
+    <div class="main-layout">
+        <!-- Sidebar - Left Side -->
+        <aside class="sidebar">
+            <div class="header-box">
+                <h1 class="text-3xl font-bold text-yellow-400 mb-2">شجرة القرّاء المضيئة</h1>
+                <p class="text-blue-100/80 text-sm leading-relaxed">
+                    هنا تتحوّل قراءاتكم إلى نور يضيء أغصان المعرفة. شاركونا أثر كتابكم المفضل.
+                </p>
+            </div>
+
+            <div class="space-y-5">
+                <div class="input-group">
+                    <label class="block text-xs text-yellow-500 font-bold uppercase">الاسم</label>
+                    <input type="text" id="userName" placeholder="أدخلي اسمكِ..." maxlength="25">
+                </div>
+                <div class="input-group">
+                    <label class="block text-xs text-yellow-500 font-bold uppercase">كتابكِ المفضل</label>
+                    <input type="text" id="favoriteBook" placeholder="اسم الكتاب أو الكاتب..." maxlength="45">
+                </div>
+                <button onclick="handleAddLantern()" id="submitBtn" class="w-full bg-yellow-500 hover:bg-yellow-400 text-slate-950 font-bold py-4 rounded-2xl transition-all shadow-[0_0_20px_rgba(251,191,36,0.3)] active:scale-95 text-lg">
+                    إضاءة المصباح 💡
+                </button>
+            </div>
+
+            <div class="mt-auto space-y-6">
+                <div class="p-6 bg-yellow-500/5 rounded-3xl border border-yellow-500/10 text-center">
+                    <p class="text-xs text-blue-200/60 mb-2">إجمالي الأنوار</p>
+                    <p id="counter" class="text-5xl font-bold text-yellow-400">0</p>
+                </div>
+                <div class="text-center opacity-40 text-xs">
+                    <p>بإشراف: أ. وفاء العريمي</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Tree Main Area - Right Side -->
+        <main class="tree-area">
+            <div class="tree-svg-container relative">
+                <svg id="tree-canvas" viewBox="0 0 800 900" class="w-full h-full">
+                    <!-- Tree Trunk and Detailed Branches -->
+                    <g fill="#4e342e" stroke="#2d1a12" stroke-width="1.5">
+                        <!-- Trunk -->
+                        <path d="M380 880 Q400 890 420 880 L405 550 Q400 500 395 550 Z" />
+                        
+                        <!-- Major Large Branches -->
+                        <path d="M400 750 Q250 720 120 800" fill="none" stroke="#4e342e" stroke-width="28" stroke-linecap="round" />
+                        <path d="M400 730 Q550 680 720 750" fill="none" stroke="#4e342e" stroke-width="26" stroke-linecap="round" />
+                        <path d="M400 600 Q280 500 180 350" fill="none" stroke="#4e342e" stroke-width="22" stroke-linecap="round" />
+                        <path d="M400 580 Q520 480 650 380" fill="none" stroke="#4e342e" stroke-width="20" stroke-linecap="round" />
+                        <path d="M400 450 Q350 250 380 80" fill="none" stroke="#4e342e" stroke-width="15" stroke-linecap="round" />
+                        <path d="M400 450 Q450 250 420 120" fill="none" stroke="#4e342e" stroke-width="14" stroke-linecap="round" />
+
+                        <!-- Mid & Small Branches -->
+                        <path d="M220 740 Q150 650 80 680" fill="none" stroke="#4e342e" stroke-width="12" stroke-linecap="round" />
+                        <path d="M620 710 Q700 620 760 650" fill="none" stroke="#4e342e" stroke-width="12" stroke-linecap="round" />
+                        <path d="M280 480 Q200 400 120 420" fill="none" stroke="#4e342e" stroke-width="10" stroke-linecap="round" />
+                        <path d="M550 480 Q650 400 730 430" fill="none" stroke="#4e342e" stroke-width="10" stroke-linecap="round" />
+                        <path d="M380 300 Q300 200 250 220" fill="none" stroke="#4e342e" stroke-width="8" stroke-linecap="round" />
+                        <path d="M420 300 Q500 200 550 220" fill="none" stroke="#4e342e" stroke-width="8" stroke-linecap="round" />
+                    </g>
+                    
+                    <!-- Decorative Green Mist (Subtle Leaves) -->
+                    <g opacity="0.15">
+                        <circle cx="150" cy="750" r="90" fill="#22c55e" />
+                        <circle cx="680" cy="720" r="90" fill="#22c55e" />
+                        <circle cx="200" cy="400" r="110" fill="#22c55e" />
+                        <circle cx="650" cy="420" r="110" fill="#22c55e" />
+                        <circle cx="400" cy="180" r="130" fill="#22c55e" />
+                    </g>
+                </svg>
+                
+                <!-- Interaction Layer -->
+                <div id="lanterns-container" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tree-sidebar-v2';
+
+        let user = null;
+        const container = document.getElementById('lanterns-container');
+        const counterText = document.getElementById('counter');
+
+        const initAuth = async () => {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if(u) {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => document.getElementById('loader').style.display = 'none', 500);
+                startSync();
+            }
+        });
+
+        initAuth();
+
+        function startSync() {
+            const path = collection(db, 'artifacts', appId, 'public', 'data', 'lanterns');
+            onSnapshot(path, (snapshot) => {
+                const data = [];
+                snapshot.forEach(doc => data.push(doc.data()));
+                renderTree(data);
+            });
+        }
+
+        function renderTree(lanterns) {
+            container.innerHTML = '';
+            counterText.innerText = lanterns.length;
+            
+            lanterns.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'lantern pointer-events-auto';
+                div.style.left = item.x + '%';
+                div.style.top = item.y + '%';
+                
+                div.innerHTML = `
+                    <div class="lantern-tooltip">
+                        <div class="font-bold text-yellow-600 mb-1 text-base">${item.name}</div>
+                        <div class="text-slate-600 italic">"${item.book}"</div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.handleAddLantern = async () => {
+            const name = document.getElementById('userName').value.trim();
+            const book = document.getElementById('favoriteBook').value.trim();
+            const btn = document.getElementById('submitBtn');
+
+            if(!name || !book) {
+                return alert("أكملي البيانات أولاً لإضاءة الشجرة ✨");
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = "جاري الإضاءة...";
+
+            // Logic to position around branches
+            const x = 10 + (Math.random() * 80); 
+            const y = 10 + (Math.random() * 75);
+
+            try {
+                const path = collection(db, 'artifacts', appId, 'public', 'data', 'lanterns');
+                await addDoc(path, { name, book, x, y, ts: Date.now() });
+                
+                document.getElementById('userName').value = '';
+                document.getElementById('favoriteBook').value = '';
+            } catch (e) {
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = "إضاءة المصباح 💡";
+            }
+        };
+    </script>
+</body>
+</html>
